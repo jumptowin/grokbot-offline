@@ -69,6 +69,34 @@ class OrbeExtrasModule(
     }
   }
 
+  /**
+   * Copies the bundled Qwen2.5-3B GGUF out of the APK on first launch.
+   * Later launches return the existing file path.
+   */
+  @ReactMethod
+  fun ensureModel(promise: Promise) {
+    executor.execute {
+      try {
+        val dir = File(reactContext.filesDir, "models/bundled")
+        if (!dir.exists() && !dir.mkdirs()) {
+          promise.reject("model", "No se pudo crear la carpeta del modelo")
+          return@execute
+        }
+        val dest = File(dir, MODEL_ASSET.substringAfterLast('/'))
+        if (!dest.exists() || dest.length() < 1_000_000_000L) {
+          reactContext.assets.open(MODEL_ASSET).use { input ->
+            dest.outputStream().use { output ->
+              input.copyTo(output, 1024 * 1024)
+            }
+          }
+        }
+        promise.resolve(dest.absolutePath)
+      } catch (error: Exception) {
+        promise.reject("model", error.message, error)
+      }
+    }
+  }
+
   @ReactMethod
   fun openPdf(path: String, promise: Promise) {
     val file = File(path)
@@ -116,5 +144,6 @@ class OrbeExtrasModule(
 
   companion object {
     const val NAME = "OrbeExtras"
+    const val MODEL_ASSET = "models/qwen2.5-3b-instruct-q4_k_m.gguf"
   }
 }

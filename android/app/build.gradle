@@ -37,8 +37,8 @@ react {
     // debuggableVariants = ["liteDebug", "prodDebug"]
 
     /* Bundling */
-    //   A list containing the node command and its flags. Default is just 'node'.
-    // nodeExecutableAndArgs = ["node"]
+    // Metro OOMs on the default ~2 GB heap while bundling this app.
+    nodeExecutableAndArgs = ["node", "--max-old-space-size=4096"]
     //
     //   The command to run when bundling. By default is 'bundle'
     // bundleCommand = "ram-bundle"
@@ -94,6 +94,13 @@ android {
 
     androidResources {
         noCompress += ["onnx", "gguf", "bin"]
+    }
+
+    packaging {
+        jniLibs {
+            // sherpa-onnx and onnxruntime-react-native both ship this library.
+            pickFirsts += ["**/libonnxruntime.so"]
+        }
     }
     defaultConfig {
         applicationId "com.pocketpalai"

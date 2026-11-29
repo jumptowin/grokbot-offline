@@ -913,6 +913,21 @@ class ModelStore {
 
     // Check if we need to reload an auto-released model (for app restarts)
     this.checkAndReloadAutoReleasedModel();
+
+    try {
+      const {prepareBundledModel} = require('../services/orbe/extras') as {
+        prepareBundledModel: () => Promise<string | null>;
+      };
+      const bundledPath = await prepareBundledModel();
+      if (
+        bundledPath &&
+        !this.models.some(model => model.fullPath === bundledPath)
+      ) {
+        await this.addLocalModel(bundledPath);
+      }
+    } catch (error) {
+      console.warn('[ModelStore] bundled Qwen copy failed:', error);
+    }
   };
 
   // Synthesize the minimal {hfModel, modelFile} pair the unchanged hfAsModel
