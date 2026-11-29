@@ -1,4 +1,5 @@
 import {NativeModules} from 'react-native';
+import {getDeclarativeConfig} from '../updateChat/declarative';
 
 type OrbeExtrasNative = {
   speak: (text: string, speed: number) => Promise<number>;
@@ -13,7 +14,7 @@ export const speakWithPiper = (text: string, speed = 1): Promise<number> => {
   if (!native?.speak) {
     return Promise.reject(new Error('Piper no está en este build'));
   }
-  return native.speak(text, speed);
+  return native.speak(text, speed * getDeclarativeConfig().voiceSpeed);
 };
 
 /** First launch copies the bundled Qwen2.5-3B GGUF into app storage. */

@@ -5,6 +5,9 @@ export * from './ModelsScreen';
 export * from './PalsScreen';
 export * from './PlusScreen';
 export * from './SettingsScreen';
+export * from './UpdateChat/UpdateChatScreen';
+export * from './Memory/MemoryScreen';
+export * from './Vision/VisionScreen';
 
 // Dev tools screen. Only available in debug mode.
 export * from './DevToolsScreen';

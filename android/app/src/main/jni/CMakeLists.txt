@@ -28,3 +28,21 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE src/hardware_info.cpp)
 
 find_library(log-lib log)
 target_link_libraries(${CMAKE_PROJECT_NAME} ${log-lib})
+
+# sqlite-vec + SQLite amalgamation. Separate .so so a vec failure cannot
+# take down the React Native app library. CMake 3.22.1 is the SDK pin.
+add_library(sqlitevec SHARED
+        third_party/sqlite3.c
+        third_party/sqlite-vec.c
+        vec_jni.cpp)
+target_include_directories(sqlitevec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+target_compile_definitions(sqlitevec PRIVATE
+        SQLITE_CORE
+        SQLITE_VEC_STATIC
+        SQLITE_ENABLE_FTS5
+        SQLITE_DQS=0
+        SQLITE_DEFAULT_MEMSTATUS=0
+        SQLITE_TEMP_STORE=2)
+target_compile_options(sqlitevec PRIVATE -O2 -fvisibility=hidden)
+target_link_options(sqlitevec PRIVATE "-Wl,-z,max-page-size=16384")
+target_link_libraries(sqlitevec log)

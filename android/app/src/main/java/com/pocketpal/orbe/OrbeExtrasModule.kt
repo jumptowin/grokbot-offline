@@ -1,7 +1,20 @@
 package com.pocketpal.orbe
 
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.MediaPlayer
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.Settings
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.facebook.react.bridge.Promise
+import com.pocketpal.memory.VecStore
+import com.pocketpal.vision.LiteRtVision
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
@@ -112,6 +125,176 @@ class OrbeExtrasModule(
     }
     host.startActivity(intent)
     promise.resolve(true)
+  }
+
+  /**
+   * Downloads a release APK with DownloadManager, checks the SHA-256, and
+   * returns the local path. The system installer is a separate step.
+   */
+  @ReactMethod
+  fun downloadReleaseApk(url: String, token: String, sha256: String, promise: Promise) {
+    val dest = File(
+      reactContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
+      "orbe-update.apk",
+    )
+    if (dest.exists() && !dest.delete()) {
+      promise.reject("download", "No se pudo reemplazar la descarga anterior")
+      return
+    }
+    val dm = reactContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+    val request = DownloadManager.Request(Uri.parse(url))
+      .addRequestHeader("Authorization", "Bearer $token")
+      .addRequestHeader("Accept", "application/octet-stream")
+      .setMimeType("application/vnd.android.package-archive")
+      .setTitle("Actualización")
+      .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+      .setDestinationUri(Uri.fromFile(dest))
+    val downloadId = dm.enqueue(request)
+    val receiver = object : BroadcastReceiver() {
+      override fun onReceive(ctx: Context, intent: Intent) {
+        val finished = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+        if (finished != downloadId) {
+          return
+        }
+        reactContext.unregisterReceiver(this)
+        val query = DownloadManager.Query().setFilterById(downloadId)
+        val cursor = dm.query(query)
+        cursor.use {
+          if (it == null || !it.moveToFirst()) {
+            promise.reject("download", "Descarga vacía")
+            return
+          }
+          val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+          if (status != DownloadManager.STATUS_SUCCESSFUL || !dest.isFile) {
+            promise.reject("download", "La descarga no terminó")
+            return
+          }
+        }
+        val digest = sha256Of(dest)
+        if (!digest.equals(sha256.trim(), ignoreCase = true)) {
+          dest.delete()
+          promise.reject("sha256", "SHA-256 distinto al de las notas del release")
+          return
+        }
+        promise.resolve(dest.absolutePath)
+      }
+    }
+    ContextCompat.registerReceiver(
+      reactContext,
+      receiver,
+      IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+      ContextCompat.RECEIVER_EXPORTED,
+    )
+  }
+
+  @ReactMethod
+  fun installApk(path: String, promise: Promise) {
+    val file = File(path)
+    if (!file.isFile) {
+      promise.reject("install", "No está el APK")
+      return
+    }
+    val activity = reactContext.currentActivity
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+      activity != null &&
+      !activity.packageManager.canRequestPackageInstalls()
+    ) {
+      activity.startActivity(
+        Intent(
+          Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+          Uri.parse("package:${activity.packageName}"),
+        ),
+      )
+      promise.reject("need_permission", "Habilitá la instalación desde esta app y volvé a intentar")
+      return
+    }
+    val uri = FileProvider.getUriForFile(
+      reactContext,
+      "${reactContext.packageName}.fileprovider",
+      file,
+    )
+    val intent = Intent(Intent.ACTION_VIEW)
+      .setDataAndType(uri, "application/vnd.android.package-archive")
+      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    reactContext.startActivity(intent)
+    promise.resolve(true)
+  }
+
+  private fun sha256Of(file: File): String {
+    val digest = java.security.MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+      val buffer = ByteArray(1024 * 1024)
+      while (true) {
+        val read = input.read(buffer)
+        if (read <= 0) break
+        digest.update(buffer, 0, read)
+      }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
+  }
+
+  private fun memory() {
+    VecStore.open(File(reactContext.filesDir, "orbe-memory"))
+  }
+
+  @ReactMethod
+  fun memoryAdd(text: String, promise: Promise) = memoryCall(promise) {
+    memory(); VecStore.add(text)
+  }
+
+  @ReactMethod
+  fun memorySearch(query: String, promise: Promise) = memoryCall(promise) {
+    memory(); VecStore.search(query, 8)
+  }
+
+  @ReactMethod
+  fun memoryList(promise: Promise) = memoryCall(promise) {
+    memory(); VecStore.list()
+  }
+
+  @ReactMethod
+  fun memoryDelete(id: Double, promise: Promise) = memoryCall(promise) {
+    memory(); VecStore.delete(id.toLong()); "ok"
+  }
+
+  @ReactMethod
+  fun memoryReplace(id: Double, text: String, promise: Promise) = memoryCall(promise) {
+    memory(); VecStore.replace(id.toLong(), text); "ok"
+  }
+
+  @ReactMethod
+  fun memoryImport(json: String, promise: Promise) = memoryCall(promise) {
+    memory()
+    val lines = org.json.JSONArray(json)
+    val texts = (0 until lines.length()).map { lines.getString(it) }
+    VecStore.importAll(texts).toString()
+  }
+
+  @ReactMethod
+  fun memoryRollback(promise: Promise) = memoryCall(promise) {
+    memory()
+    if (VecStore.rollback()) "ok" else "sin respaldo"
+  }
+
+  @ReactMethod
+  fun classifyImage(path: String, promise: Promise) {
+    executor.execute {
+      try {
+        promise.resolve(LiteRtVision.classify(reactContext, path))
+      } catch (error: Exception) {
+        promise.reject("vision", error.message, error)
+      }
+    }
+  }
+
+  private fun memoryCall(promise: Promise, block: () -> String) {
+    executor.execute {
+      try {
+        promise.resolve(block())
+      } catch (error: Exception) {
+        promise.reject("memory", error.message, error)
+      }
+    }
   }
 
   private fun engine(): OfflineTts {

@@ -1,6 +1,7 @@
 import type {Pal} from '../types/pal';
 import type {Model} from './types';
 import {generateFinalSystemPrompt} from './palshub-template-parser';
+import {getDeclarativeConfig} from '../services/updateChat/declarative';
 
 export interface SystemPromptDependencies {
   pal?: Pal | null;
@@ -17,24 +18,16 @@ export function resolveSystemPrompt(
   dependencies: SystemPromptDependencies,
 ): string {
   const {pal, model} = dependencies;
-
-  // Priority 1: Pal's system prompt
-  if (pal?.systemPrompt) {
-    // Check if the pal has parameters that need rendering
-    if (pal.parameters && Object.keys(pal.parameters).length > 0) {
-      return generateFinalSystemPrompt(pal.systemPrompt, pal.parameters);
-    } else {
-      return pal.systemPrompt;
-    }
+  const base = pal?.systemPrompt
+    ? pal.parameters && Object.keys(pal.parameters).length > 0
+      ? generateFinalSystemPrompt(pal.systemPrompt, pal.parameters)
+      : pal.systemPrompt
+    : model?.chatTemplate?.systemPrompt || '';
+  const suffix = getDeclarativeConfig().systemPromptSuffix.trim();
+  if (!suffix) {
+    return base;
   }
-
-  // Priority 2: Model's chat template system prompt
-  if (model?.chatTemplate?.systemPrompt) {
-    return model.chatTemplate.systemPrompt;
-  }
-
-  // Priority 3: Empty string
-  return '';
+  return base ? `${base}\n\n${suffix}` : suffix;
 }
 
 type ChatMessage = {role: string; content?: unknown};

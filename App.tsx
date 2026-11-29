@@ -27,6 +27,7 @@ import {useNavigationBarAppearance} from './src/hooks/useNavigationBarAppearance
 import {Theme} from './src/utils/types';
 
 import {l10n, initLocale} from './src/locales';
+import {hydrateDeclarative} from './src/services/updateChat/declarative';
 import {L10nContext} from './src/utils';
 import {ROUTES} from './src/utils/navigationConstants';
 
@@ -55,6 +56,9 @@ import {
   SettingsScreen,
   BenchmarkScreen,
   AboutScreen,
+  UpdateChatScreen,
+  MemoryScreen,
+  VisionScreen,
 
   // Dev tools screen. Only available in debug mode.
   DevToolsScreen,
@@ -108,6 +112,7 @@ const App = observer(() => {
   // Initialize locale with the current language
   React.useEffect(() => {
     initLocale(uiStore.language);
+    hydrateDeclarative().catch(() => undefined);
   }, []);
 
   // Initialize TTS store (memory gate + AppState/session listeners).
@@ -188,6 +193,30 @@ const App = observer(() => {
                             options={{
                               headerStyle: styles.headerWithoutDivider,
                               title: currentL10n.screenTitles.benchmark,
+                            }}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.UPDATE_CHAT}
+                            component={gestureHandlerRootHOC(UpdateChatScreen)}
+                            options={{
+                              headerStyle: styles.headerWithoutDivider,
+                              title: 'Actualizaciones',
+                            }}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.MEMORY}
+                            component={gestureHandlerRootHOC(MemoryScreen)}
+                            options={{
+                              headerStyle: styles.headerWithoutDivider,
+                              title: 'Memoria',
+                            }}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.VISION}
+                            component={gestureHandlerRootHOC(VisionScreen)}
+                            options={{
+                              headerStyle: styles.headerWithoutDivider,
+                              title: 'Visión',
                             }}
                           />
                           <Drawer.Screen

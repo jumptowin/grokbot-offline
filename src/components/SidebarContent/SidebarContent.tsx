@@ -577,6 +577,30 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
               testID="drawer-item-benchmark"
             />
             <Drawer.Item
+              label="Actualizaciones"
+              icon={() => (
+                <SettingsIcon width={24} height={24} stroke={theme.colors.primary} />
+              )}
+              onPress={() => navigateTo(ROUTES.UPDATE_CHAT)}
+              style={styles.menuDrawerItem}
+            />
+            <Drawer.Item
+              label="Memoria"
+              icon={() => (
+                <SettingsIcon width={24} height={24} stroke={theme.colors.primary} />
+              )}
+              onPress={() => navigateTo(ROUTES.MEMORY)}
+              style={styles.menuDrawerItem}
+            />
+            <Drawer.Item
+              label="Visión"
+              icon={() => (
+                <SettingsIcon width={24} height={24} stroke={theme.colors.primary} />
+              )}
+              onPress={() => navigateTo(ROUTES.VISION)}
+              style={styles.menuDrawerItem}
+            />
+            <Drawer.Item
               label={l10n.components.sidebarContent.menuItems.settings}
               icon={() => (
                 <SettingsIcon
