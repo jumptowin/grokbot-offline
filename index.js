@@ -14,6 +14,7 @@ if (__E2E__) {
   LogBox.ignoreAllLogs(true);
 }
 
+import './src/services/orbe/extras';
 import App from './App';
 import {name as appName} from './app.json';
 

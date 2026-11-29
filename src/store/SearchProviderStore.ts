@@ -21,6 +21,7 @@ export interface SearchProviderMeta {
 
 /** Parallel ships gated (not selectable) until its free-tier/PAYG terms are confirmed. */
 export const SEARCH_PROVIDERS: SearchProviderMeta[] = [
+  {id: 'duckduckgo', label: 'DuckDuckGo', selectable: true, requiresKey: false},
   {id: 'tavily', label: 'Tavily', selectable: true},
   {id: 'brave', label: 'Brave', selectable: true},
   {id: 'exa', label: 'Exa', selectable: true},
@@ -29,7 +30,7 @@ export const SEARCH_PROVIDERS: SearchProviderMeta[] = [
   {id: 'parallel', label: 'Parallel', selectable: false},
 ];
 
-const DEFAULT_PROVIDER: SearchProviderId = 'brave';
+const DEFAULT_PROVIDER: SearchProviderId = 'duckduckgo';
 const DEFAULT_RESULT_COUNT = 5;
 const MIN_RESULT_COUNT = 1;
 const MAX_RESULT_COUNT = 8;

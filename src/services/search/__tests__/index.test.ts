@@ -4,6 +4,7 @@ import type {SearchProviderId} from '../types';
 describe('createSearchProvider', () => {
   it('builds the adapter matching each provider id', () => {
     const ids: SearchProviderId[] = [
+      'duckduckgo',
       'tavily',
       'brave',
       'exa',

@@ -63,6 +63,11 @@
         </intent-filter>
       </activity>
 
+      <activity
+        android:name=".orbe.OrbePdfActivity"
+        android:exported="false"
+        android:theme="@style/AppTheme" />
+
         <service
             android:name="com.pocketpal.download.DownloadJobService"
             android:permission="android.permission.BIND_JOB_SERVICE"

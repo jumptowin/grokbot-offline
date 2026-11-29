@@ -27,9 +27,9 @@ describe('SearchProviderStore', () => {
   };
 
   describe('initial state', () => {
-    it('defaults to brave, result count 5, no consent', async () => {
+    it('defaults to duckduckgo, result count 5, no consent', async () => {
       const store = await newStore();
-      expect(store.activeProviderId).toBe('brave');
+      expect(store.activeProviderId).toBe('duckduckgo');
       expect(store.resultCount).toBe(5);
       expect(store.hasConsentedToSearch).toBe(false);
     });
@@ -192,8 +192,9 @@ describe('SearchProviderStore', () => {
   describe('isProviderConfigured', () => {
     it('is false with no key and true once the active provider has a key', async () => {
       const store = await newStore();
+      store.setActiveProvider('brave');
       expect(store.isProviderConfigured).toBe(false);
-      await store.setKey('brave', 'k'); // the active provider
+      await store.setKey('brave', 'k');
       expect(store.isProviderConfigured).toBe(true);
     });
 
@@ -207,7 +208,7 @@ describe('SearchProviderStore', () => {
 
     it('keeps keyed providers requiring a key', () => {
       for (const {id, requiresKey} of SEARCH_PROVIDERS) {
-        if (id !== 'you') {
+        if (id !== 'you' && id !== 'duckduckgo') {
           expect(requiresKey).not.toBe(false);
         }
       }
@@ -219,7 +220,8 @@ describe('SearchProviderStore', () => {
       const store = await newStore();
       expect(store.canSearch).toBe(false);
 
-      await store.setKey('brave', 'k'); // the active provider
+      store.setActiveProvider('brave');
+      await store.setKey('brave', 'k');
       expect(store.canSearch).toBe(false);
 
       store.setConsent(true);

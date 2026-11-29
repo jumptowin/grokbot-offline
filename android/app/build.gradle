@@ -91,6 +91,10 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace "com.pocketpal"
+
+    androidResources {
+        noCompress += ["onnx", "gguf", "bin"]
+    }
     defaultConfig {
         applicationId "com.pocketpalai"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -228,6 +232,11 @@ dependencies {
     } else {
         implementation jscFlavor
     }
+
+    // Piper TTS: prebuilt sherpa-onnx (arm64 .so inside the AAR) + assets/piper.
+    implementation(files("libs/sherpa-onnx-2.0.3.aar"))
+    // Local PDF viewer. Web PDFs are opened only when the caller already has a file.
+    implementation("com.github.barteksc:android-pdf-viewer:3.2.0-beta.1")
 
     // The Firebase Android BoM (Bill of Materials) lets you manage all your Firebase library versions 
     // by specifying only one version — the BoM's version.

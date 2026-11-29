@@ -2,7 +2,7 @@
 
 Asistente offline para Android, basado en el código fuente de **PocketPal AI** v1.24.0 (MIT) de [a-ghorbani](https://github.com/a-ghorbani/pocketpal-ai). Esta copia conserva la licencia MIT y los créditos del autor.
 
-Estado de este árbol: parches de build (solo `arm64-v8a`, `llama.rn` precompilado, firma de release leída de variables de entorno con fallback a la keystore de debug, Firebase/google-services opcional). El APK firmado todavía se está armando. El modelo Qwen no se commitea.
+Estado de este árbol: parches de build (solo `arm64-v8a`, `llama.rn` precompilado, firma de release leída de variables de entorno con fallback a la keystore de debug, Firebase/google-services opcional). En el APK también entran: Piper es_MX (sherpa-onnx AAR + `assets/piper`), búsqueda DuckDuckGo sin clave (API instantánea y HTML de respaldo) y el visor PDF de barteksc (`OrbePdfActivity`). El modelo Qwen no se commitea.
 
 El README original de PocketPal sigue debajo.
 
