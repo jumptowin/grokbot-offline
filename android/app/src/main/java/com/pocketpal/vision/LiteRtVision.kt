@@ -3,69 +3,59 @@ package com.pocketpal.vision
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import org.tensorflow.lite.DataType
-import org.tensorflow.lite.Interpreter
+import com.google.ai.edge.litert.Accelerator
+import com.google.ai.edge.litert.CompiledModel
 import java.io.File
-import java.io.FileInputStream
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.nio.channels.FileChannel
 
-/** Image classification through LiteRT's Interpreter (org.tensorflow.lite). */
+/**
+ * Classifies a photo with LiteRT. Tries the Qualcomm NPU, then the GPU,
+ * then the CPU. The accelerator that actually ran is part of the result.
+ */
 object LiteRtVision {
   fun classify(context: Context, path: String): String {
     val file = File(path)
     if (!file.isFile) throw IllegalArgumentException("No está la imagen")
-    val model = loadModel(context)
-    Interpreter(model, Interpreter.Options().apply { numThreads = 4 }).use { interpreter ->
-      val input = interpreter.getInputTensor(0)
-      val shape = input.shape()
-      val height = if (shape.size >= 3) shape[1] else 224
-      val width = if (shape.size >= 3) shape[2] else 224
-      val decoded = BitmapFactory.decodeFile(path) ?: throw IllegalArgumentException("Imagen ilegible")
-      val scaled = Bitmap.createScaledBitmap(decoded, width, height, true)
-      val buffer = ByteBuffer.allocateDirect(if (input.dataType() == DataType.FLOAT32) width * height * 3 * 4 else width * height * 3)
-      buffer.order(ByteOrder.nativeOrder())
-      val pixels = IntArray(width * height)
-      scaled.getPixels(pixels, 0, width, 0, 0, width, height)
-      val floatInput = input.dataType() == DataType.FLOAT32
-      for (pixel in pixels) {
-        val r = (pixel shr 16) and 0xFF
-        val g = (pixel shr 8) and 0xFF
-        val b = pixel and 0xFF
-        if (floatInput) {
-          buffer.putFloat(r / 255f)
-          buffer.putFloat(g / 255f)
-          buffer.putFloat(b / 255f)
-        } else {
-          buffer.put(r.toByte())
-          buffer.put(g.toByte())
-          buffer.put(b.toByte())
+    val decoded = BitmapFactory.decodeFile(path) ?: throw IllegalArgumentException("Imagen ilegible")
+    var last: Exception? = null
+    for (accelerator in listOf(Accelerator.NPU, Accelerator.GPU, Accelerator.CPU)) {
+      try {
+        CompiledModel.create(
+          context.assets,
+          "vision/mobilenet.tflite",
+          CompiledModel.Options(accelerator),
+        ).use { model ->
+          val inputs = model.createInputBuffers()
+          val outputs = model.createOutputBuffers()
+          val scaled = Bitmap.createScaledBitmap(decoded, 224, 224, true)
+          val pixels = IntArray(224 * 224)
+          scaled.getPixels(pixels, 0, 224, 0, 0, 224, 224)
+          val bytes = ByteArray(pixels.size * 3)
+          for (i in pixels.indices) {
+            bytes[i * 3] = ((pixels[i] shr 16) and 0xFF).toByte()
+            bytes[i * 3 + 1] = ((pixels[i] shr 8) and 0xFF).toByte()
+            bytes[i * 3 + 2] = (pixels[i] and 0xFF).toByte()
+          }
+          try {
+            inputs[0].writeInt8(bytes)
+          } catch (_: Exception) {
+            inputs[0].writeFloat(FloatArray(pixels.size * 3) { bytes[it].toInt().and(0xFF) / 255f })
+          }
+          model.run(inputs, outputs)
+          val scores = try {
+            outputs[0].readInt8().map { it.toInt() and 0xFF }
+          } catch (_: Exception) {
+            outputs[0].readFloat().map { it.toInt() }
+          }
+          val best = scores.indices.maxBy { scores[it] }
+          val labels = context.assets.open("vision/labels.txt").bufferedReader().readLines()
+          val index = if (scores.size == labels.size + 1) best - 1 else best
+          val name = labels.getOrNull(index) ?: "clase $best"
+          return "$name (${accelerator.name.lowercase()})"
         }
+      } catch (error: Exception) {
+        last = error
       }
-      buffer.rewind()
-      val outputTensor = interpreter.getOutputTensor(0)
-      val classes = outputTensor.shape().last()
-      val labels = context.assets.open("vision/labels.txt").bufferedReader().readLines()
-      val best = if (outputTensor.dataType() == DataType.FLOAT32) {
-        val scores = Array(1) { FloatArray(classes) }
-        interpreter.run(buffer, scores)
-        scores[0].indices.maxBy { scores[0][it] }
-      } else {
-        val scores = Array(1) { ByteArray(classes) }
-        interpreter.run(buffer, scores)
-        scores[0].indices.maxBy { scores[0][it].toInt() and 0xFF }
-      }
-      val labelIndex = if (classes == labels.size + 1) best - 1 else best
-      val name = labels.getOrNull(labelIndex) ?: "clase $best"
-      return name
     }
-  }
-
-  private fun loadModel(context: Context): ByteBuffer {
-    val stream = context.assets.openFd("vision/mobilenet.tflite")
-    return FileInputStream(stream.fileDescriptor).channel.use { channel ->
-      channel.map(FileChannel.MapMode.READ_ONLY, stream.startOffset, stream.declaredLength)
-    }
+    throw last ?: IllegalStateException("LiteRT no pudo correr")
   }
 }

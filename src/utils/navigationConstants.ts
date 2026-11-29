@@ -10,6 +10,7 @@ export const ROUTES = {
   UPDATE_CHAT: 'Actualizaciones',
   MEMORY: 'Memoria',
   VISION: 'Visión',
+  VOICE: 'Voz',
 
   // Dev tools route. Only available in debug mode.
   DEV_TOOLS: 'Dev Tools',

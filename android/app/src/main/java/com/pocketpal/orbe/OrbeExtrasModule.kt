@@ -13,6 +13,8 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.facebook.react.bridge.Promise
+import com.pocketpal.memory.PdfChunks
+import com.pocketpal.memory.TextEmbedder
 import com.pocketpal.memory.VecStore
 import com.pocketpal.vision.LiteRtVision
 import com.facebook.react.bridge.ReactApplicationContext
@@ -42,6 +44,7 @@ class OrbeExtrasModule(
   private val executor = Executors.newSingleThreadExecutor()
   private var tts: OfflineTts? = null
   private var player: MediaPlayer? = null
+  private var sherpa: SherpaEngine? = null
 
   override fun getName(): String = NAME
 
@@ -239,12 +242,12 @@ class OrbeExtrasModule(
 
   @ReactMethod
   fun memoryAdd(text: String, promise: Promise) = memoryCall(promise) {
-    memory(); VecStore.add(text)
+    memory(); VecStore.add(text, TextEmbedder.embed(reactContext, text))
   }
 
   @ReactMethod
   fun memorySearch(query: String, promise: Promise) = memoryCall(promise) {
-    memory(); VecStore.search(query, 8)
+    memory(); VecStore.search(query, TextEmbedder.embed(reactContext, query), 8)
   }
 
   @ReactMethod
@@ -259,7 +262,7 @@ class OrbeExtrasModule(
 
   @ReactMethod
   fun memoryReplace(id: Double, text: String, promise: Promise) = memoryCall(promise) {
-    memory(); VecStore.replace(id.toLong(), text); "ok"
+    memory(); VecStore.replace(id.toLong(), text, TextEmbedder.embed(reactContext, text)); "ok"
   }
 
   @ReactMethod
@@ -267,7 +270,7 @@ class OrbeExtrasModule(
     memory()
     val lines = org.json.JSONArray(json)
     val texts = (0 until lines.length()).map { lines.getString(it) }
-    VecStore.importAll(texts).toString()
+    VecStore.importAll(reactContext, texts).toString()
   }
 
   @ReactMethod
@@ -275,6 +278,35 @@ class OrbeExtrasModule(
     memory()
     if (VecStore.rollback()) "ok" else "sin respaldo"
   }
+
+  @ReactMethod
+  fun indexPdf(path: String, promise: Promise) = memoryCall(promise) {
+    memory()
+    PdfChunks.index(reactContext, path).toString()
+  }
+
+  @ReactMethod
+  fun startVoice(promise: Promise) {
+    try {
+      if (sherpa == null) sherpa = SherpaEngine(reactContext)
+      sherpa?.start()
+      promise.resolve(true)
+    } catch (error: Exception) {
+      promise.reject("voice", error.message, error)
+    }
+  }
+
+  @ReactMethod
+  fun stopVoice(promise: Promise) {
+    sherpa?.stop()
+    promise.resolve(sherpa?.partial ?: "")
+  }
+
+  @ReactMethod
+  fun addListener(eventName: String) = Unit
+
+  @ReactMethod
+  fun removeListeners(count: Int) = Unit
 
   @ReactMethod
   fun classifyImage(path: String, promise: Promise) {

@@ -61,7 +61,7 @@ export const proposeUpdate = (text: string): Proposal => {
   return {
     tier: 2,
     kind: 'dispatch',
-    summary: 'Crear un issue y disparar self-update.yml',
+    summary: 'Eso no se puede aplicar en la capa local',
     diff: trimmed,
     requestText: trimmed,
   };

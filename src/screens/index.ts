@@ -8,6 +8,7 @@ export * from './SettingsScreen';
 export * from './UpdateChat/UpdateChatScreen';
 export * from './Memory/MemoryScreen';
 export * from './Vision/VisionScreen';
+export * from './Voice/VoiceScreen';
 
 // Dev tools screen. Only available in debug mode.
 export * from './DevToolsScreen';

@@ -1,13 +1,17 @@
 import React, {useCallback, useState} from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {NativeModules} from 'react-native';
+import {pick} from '@react-native-documents/picker';
 
 const memory = NativeModules.OrbeExtras as {
   memoryAdd: (text: string) => Promise<string>;
   memorySearch: (query: string) => Promise<string>;
   memoryList: () => Promise<string>;
   memoryDelete: (id: number) => Promise<string>;
+  memoryReplace: (id: number, text: string) => Promise<string>;
+  memoryImport: (json: string) => Promise<string>;
   memoryRollback: () => Promise<string>;
+  indexPdf: (path: string) => Promise<string>;
 };
 
 type Row = {id: number; text: string; distance?: number};
@@ -70,7 +74,44 @@ export const MemoryScreen = () => {
           }}>
           <Text style={styles.buttonText}>Deshacer</Text>
         </Pressable>
+        <Pressable
+          style={styles.button}
+          onPress={async () => {
+            try {
+              const [file] = await pick({type: ['application/pdf']});
+              const path = decodeURIComponent(String(file.uri).replace(/^file:\/\//, ''));
+              setStatus(`PDF: ${await memory.indexPdf(path)} fragmentos`);
+              show(await memory.memoryList());
+            } catch (error) {
+              setStatus(error instanceof Error ? error.message : String(error));
+            }
+          }}>
+          <Text style={styles.buttonText}>Indexar PDF</Text>
+        </Pressable>
       </View>
+      <Pressable
+        style={styles.button}
+        onPress={async () => {
+          const raw = await memory.memoryList();
+          const lines = (JSON.parse(raw) as Row[]).map(row => row.text);
+          setText(JSON.stringify(lines));
+          setStatus('Exportado en el campo. Pegalo para importar.');
+        }}>
+        <Text style={styles.buttonText}>Exportar</Text>
+      </Pressable>
+      <Pressable
+        style={styles.button}
+        onPress={async () => {
+          try {
+            const count = await memory.memoryImport(text);
+            setStatus(`Importados ${count}. Si fallaba la validación, se restauró el respaldo.`);
+            show(await memory.memoryList());
+          } catch (error) {
+            setStatus(error instanceof Error ? error.message : String(error));
+          }
+        }}>
+        <Text style={styles.buttonText}>Importar JSON</Text>
+      </Pressable>
       {rows.map(row => (
         <View key={row.id} style={styles.card}>
           <Text style={styles.body}>

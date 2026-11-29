@@ -59,6 +59,7 @@ import {
   UpdateChatScreen,
   MemoryScreen,
   VisionScreen,
+  VoiceScreen,
 
   // Dev tools screen. Only available in debug mode.
   DevToolsScreen,
@@ -200,7 +201,7 @@ const App = observer(() => {
                             component={gestureHandlerRootHOC(UpdateChatScreen)}
                             options={{
                               headerStyle: styles.headerWithoutDivider,
-                              title: 'Actualizaciones',
+                              title: 'Aprendizaje',
                             }}
                           />
                           <Drawer.Screen
@@ -209,6 +210,14 @@ const App = observer(() => {
                             options={{
                               headerStyle: styles.headerWithoutDivider,
                               title: 'Memoria',
+                            }}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.VOICE}
+                            component={gestureHandlerRootHOC(VoiceScreen)}
+                            options={{
+                              headerStyle: styles.headerWithoutDivider,
+                              title: 'Voz',
                             }}
                           />
                           <Drawer.Screen

@@ -118,3 +118,5 @@ workflows/
 /.cache/
 /third_party/
 *.gguf
+# Spanish streaming encoder is ~148 MB; Gradle downloads it if it is missing.
+android/app/src/main/assets/sherpa/stt/encoder.onnx

@@ -1,18 +1,14 @@
-# Integraciones (rama `integrations`)
+# Integraciones
 
-Esto se suma a PocketPal AI v1.24.0 (MIT, a-ghorbani). No baja el modelo de 7B.
+Sobre PocketPal AI v1.24.0 (MIT, [a-ghorbani](https://github.com/a-ghorbani/pocketpal-ai)). No hay actualización remota ni OTA.
 
-Qué entra y cómo se usa:
+- **sherpa-onnx** 2.0.3 (Apache-2.0, k2-fsa): pantalla Voz. Transcripción en vivo en español (zipformer Kroko), VAD Silero, palabras clave del modelo GigaSpeech y voz Piper es_MX. El runtime de sherpa se llama `libonnxruntime-sherpa.so` (1.28.2) para no pisar el ONNX Runtime 1.24.3 de PocketPal.
+- **sqlite-vec** 0.1.9 (MIT, asg017) con SQLite amalgamation: pantalla Memoria. Los textos y los fragmentos de PDF se buscan por vectores de **all-MiniLM-L6-v2** int8 (ONNX). Antes de cada cambio hay un respaldo; si la escritura falla, se restaura.
+- **LiteRT** 2.4.1 (Apache-2.0): pantalla Visión. MobileNet prueba NPU Qualcomm, después GPU y al final CPU.
+- **Aprendizaje local**: pantalla Aprendizaje. Cambia la velocidad de Piper, un color `#RRGGBB` o un sufijo del system prompt. Se promueve solo si al releerlo queda igual; si no, se vuelve atrás. No hay cupo de uso.
+- Visor PDF: `com.github.mhiew:android-pdf-viewer:3.2.0-beta.3`.
 
-- **Piper / sherpa-onnx** (Apache-2.0): voz es_MX en `assets/piper`. En Actualizaciones, "Probar voz Piper". La velocidad la cambia el chat ("hacé la voz más rápida") y queda en una config validada.
-- **sqlite-vec 0.1.9** (MIT) más SQLite amalgamation: pantalla Memoria. El vector es un hash de palabras de 128 dimensiones, no un encoder neuronal. Buscar, guardar, borrar y deshacer (respaldo antes de cada escritura).
-- **LiteRT 2.4.1** (Apache-2.0, `com.google.ai.edge.litert:litert`): pantalla Visión, MobileNet quantificado en el APK. Elegís una foto y muestra la clase.
-- **Chat de actualizaciones**: nivel 1 cambia en el acto velocidad, color `#RRGGBB` y un sufijo de system prompt. Nivel 2 habla con `jumptowin/grokbot-offline` por la API de GitHub. Cada escritura muestra el diff y hay que confirmar. El token (Device Flow o PAT fino) queda en el Keystore. Cerrar sesión lo borra del teléfono; un PAT también hay que revocarlo en GitHub.
-- **GUARD**: la config y la base se copian antes de escribir. Si la relectura no coincide, se restaura. Deshacer en el historial revierte el commit o borra la rama.
-
-Qué no cambia solo: código nativo, pantallas nuevas, permisos, el modelo GGUF ni la voz Piper. Eso va a un issue + `workflow_dispatch` de `.github/workflows/self-update.yml`. El hook de código (`enable_ai_coder`) está apagado y no llama a ningún servicio pago.
-
-Para que el workflow firme el APK, en el repo hacen falta estos secrets: `ANDROID_KEYSTORE_BASE64` (el keystore `pocketpal-release-key.keystore` con alias `pocketpal_key_alias`), `APP_RELEASE_STORE_PASSWORD` y `APP_RELEASE_KEY_PASSWORD`. GitHub solo muestra `workflow_dispatch` cuando el yaml está en la rama por defecto (`main`). El release anota `versionCode:` y `sha256:`; la app baja el APK con DownloadManager, chequea el hash y abre el instalador del sistema. Un asset de más de 2 GB no entra en GitHub Release: por eso este workflow no mete el GGUF de 2 GB. La copia que ya está en el almacenamiento de la app sobrevive a una actualización firmada con la misma clave.
+El modelo de palabras clave incluido es el GigaSpeech en inglés (las frases de `keywords.txt`). Un despertador en español haría falta un modelo KWS en español.
 
 # Orbe (fork de PocketPal AI) — trabajo en curso
 

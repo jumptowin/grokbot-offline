@@ -30,8 +30,8 @@ export const validateConfig = (value: Partial<DeclarativeConfig>): DeclarativeCo
     themeBackground: String(value.themeBackground ?? ''),
     quickActions: Array.isArray(value.quickActions) ? value.quickActions.slice(0, 20) : [],
   };
-  if (!Number.isFinite(next.voiceSpeed) || next.voiceSpeed < 0.5 || next.voiceSpeed > 2) {
-    throw new Error('La velocidad de la voz tiene que estar entre 0.5 y 2');
+  if (!Number.isFinite(next.voiceSpeed) || next.voiceSpeed <= 0) {
+    throw new Error('La velocidad de la voz tiene que ser un número positivo');
   }
   if (next.themeBackground && !hex.test(next.themeBackground)) {
     throw new Error('El color del tema tiene que ser #RRGGBB');

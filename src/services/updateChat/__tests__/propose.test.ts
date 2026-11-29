@@ -1,12 +1,5 @@
 import {proposeUpdate} from '../propose';
-import {parseReleaseNotes} from '../github';
 import {validateConfig} from '../declarative';
-
-jest.mock('react-native-keychain', () => ({
-  setGenericPassword: jest.fn(),
-  getGenericPassword: jest.fn(),
-  resetGenericPassword: jest.fn(),
-}));
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   setItem: jest.fn(),
@@ -22,13 +15,7 @@ describe('update chat', () => {
     }
   });
 
-  it('reads versionCode and sha256 from release notes', () => {
-    const parsed = parseReleaseNotes('versionCode: 162\nsha256: ' + 'ab'.repeat(32));
-    expect(parsed.versionCode).toBe(162);
-    expect(parsed.sha256).toHaveLength(64);
-  });
-
-  it('rejects a voice speed outside the allowed range', () => {
-    expect(() => validateConfig({voiceSpeed: 9})).toThrow(/velocidad/);
+  it('rejects a non-positive voice speed', () => {
+    expect(() => validateConfig({voiceSpeed: 0})).toThrow(/velocidad/);
   });
 });

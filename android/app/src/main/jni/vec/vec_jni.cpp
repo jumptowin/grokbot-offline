@@ -43,7 +43,7 @@ Java_com_pocketpal_memory_VecStore_nativeOpen(JNIEnv *env, jclass, jstring jpath
   const char *sql =
       "CREATE TABLE IF NOT EXISTS memories("
       "id INTEGER PRIMARY KEY, body TEXT NOT NULL, created INTEGER NOT NULL);"
-      "CREATE VIRTUAL TABLE IF NOT EXISTS memory_vec USING vec0(embedding float[128]);";
+      "CREATE VIRTUAL TABLE IF NOT EXISTS memory_vec USING vec0(embedding float[384]);";
   if (sqlite3_exec(db, sql, nullptr, nullptr, &err) != SQLITE_OK) {
     if (err != nullptr) {
       sqlite3_free(err);

@@ -1,5 +1,6 @@
 package com.pocketpal.memory
 
+import android.content.Context
 import java.io.File
 import kotlin.math.sqrt
 
@@ -38,9 +39,9 @@ object VecStore {
   }
 
   fun embed(text: String): String {
-    val vector = FloatArray(128)
+    val vector = FloatArray(384)
     for (token in text.lowercase().split(Regex("\\W+")).filter { it.isNotBlank() }) {
-      val index = (token.hashCode().toLong() and 0x7fffffffL) % 128
+      val index = (token.hashCode().toLong() and 0x7fffffffL) % 384
       vector[index.toInt()] += 1f
     }
     var norm = 0f
@@ -52,9 +53,13 @@ object VecStore {
   fun validate(text: String): String {
     val cleaned = text.trim()
     if (cleaned.isEmpty()) throw IllegalArgumentException("El recuerdo está vacío")
-    if (cleaned.length > 4000) throw IllegalArgumentException("El recuerdo supera 4000 caracteres")
     if (cleaned.any { it == '\u0000' }) throw IllegalArgumentException("Texto inválido")
     return cleaned
+  }
+
+  fun vectorJson(values: FloatArray): String {
+    if (values.size != 384) throw IllegalArgumentException("El embedding tiene que ser de 384")
+    return values.joinToString(prefix = "[", postfix = "]")
   }
 
   @Synchronized
@@ -72,10 +77,10 @@ object VecStore {
   }
 
   @Synchronized
-  fun add(text: String): String {
+  fun add(text: String, vector: FloatArray): String {
     val body = validate(text)
     backup()
-    val result = nativeInsert(handle, body, embed(body))
+    val result = nativeInsert(handle, body, vectorJson(vector))
     if (result.any { !it.isDigit() }) {
       rollback()
       throw IllegalStateException(result)
@@ -84,10 +89,10 @@ object VecStore {
   }
 
   @Synchronized
-  fun replace(id: Long, text: String) {
+  fun replace(id: Long, text: String, vector: FloatArray) {
     val body = validate(text)
     backup()
-    val error = nativeReplace(handle, id, body, embed(body))
+    val error = nativeReplace(handle, id, body, vectorJson(vector))
     if (error != null) {
       rollback()
       throw IllegalStateException(error)
@@ -101,9 +106,9 @@ object VecStore {
   }
 
   @Synchronized
-  fun search(query: String, limit: Int): String {
-    val body = validate(query)
-    val json = nativeSearch(handle, embed(body), limit.coerceIn(1, 20))
+  fun search(query: String, vector: FloatArray, limit: Int): String {
+    validate(query)
+    val json = nativeSearch(handle, vectorJson(vector), limit.coerceIn(1, 20))
     if (json.startsWith("ERR ")) throw IllegalStateException(json.removePrefix("ERR "))
     return json
   }
@@ -112,13 +117,13 @@ object VecStore {
   fun list(): String = nativeList(handle)
 
   @Synchronized
-  fun importAll(lines: List<String>): Int {
+  fun importAll(context: Context, lines: List<String>): Int {
     val clean = lines.map { validate(it) }
     backup()
     val ids = mutableListOf<String>()
     try {
       for (line in clean) {
-        val id = nativeInsert(handle, line, embed(line))
+        val id = nativeInsert(handle, line, vectorJson(TextEmbedder.embed(context, line)))
         if (id.any { !it.isDigit() }) throw IllegalStateException(id)
         ids += id
       }

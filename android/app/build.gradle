@@ -239,6 +239,30 @@ tasks.withType(com.facebook.react.tasks.BundleHermesCTask).configureEach {
     inputs.property('e2eSkipOnboarding', providers.environmentVariable('E2E_SKIP_ONBOARDING').orElse(''))
 }
 
+def spanishEncoder = file("src/main/assets/sherpa/stt/encoder.onnx")
+tasks.register("fetchSpanishSttEncoder") {
+    outputs.file(spanishEncoder)
+    doLast {
+        if (spanishEncoder.exists() && spanishEncoder.length() > 50L * 1024L * 1024L) {
+            return
+        }
+        spanishEncoder.parentFile.mkdirs()
+        def tar = new File(buildDir, "es-kroko.tar.bz2")
+        def url = new URL("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-es-kroko-2025-08-06.tar.bz2")
+        url.withInputStream { input ->
+            tar.withOutputStream { output -> input.transferTo(output) }
+        }
+        def extracted = new File(buildDir, "es-kroko")
+        extracted.mkdirs()
+        exec {
+            commandLine "tar", "-xjf", tar.absolutePath, "-C", extracted.absolutePath
+        }
+        def found = fileTree(extracted).matching { include "**/encoder.onnx" }.singleFile
+        java.nio.file.Files.copy(found.toPath(), spanishEncoder.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+tasks.named("preBuild").configure { dependsOn("fetchSpanishSttEncoder") }
+
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
@@ -255,6 +279,10 @@ dependencies {
     implementation("com.github.mhiew:android-pdf-viewer:3.2.0-beta.3")
     // LiteRT (Apache-2.0). The Interpreter class is still org.tensorflow.lite.
     implementation("com.google.ai.edge.litert:litert:2.4.1")
+    implementation("com.google.ai.edge.litert:litert-gpu:2.4.1")
+    implementation("com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.4.1")
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
 
     // The Firebase Android BoM (Bill of Materials) lets you manage all your Firebase library versions 
     // by specifying only one version — the BoM's version.

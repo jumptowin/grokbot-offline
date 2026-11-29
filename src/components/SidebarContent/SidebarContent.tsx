@@ -577,7 +577,7 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
               testID="drawer-item-benchmark"
             />
             <Drawer.Item
-              label="Actualizaciones"
+              label="Aprendizaje"
               icon={() => (
                 <SettingsIcon width={24} height={24} stroke={theme.colors.primary} />
               )}
@@ -590,6 +590,14 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
                 <SettingsIcon width={24} height={24} stroke={theme.colors.primary} />
               )}
               onPress={() => navigateTo(ROUTES.MEMORY)}
+              style={styles.menuDrawerItem}
+            />
+            <Drawer.Item
+              label="Voz"
+              icon={() => (
+                <SettingsIcon width={24} height={24} stroke={theme.colors.primary} />
+              )}
+              onPress={() => navigateTo(ROUTES.VOICE)}
               style={styles.menuDrawerItem}
             />
             <Drawer.Item
