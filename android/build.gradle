@@ -8,7 +8,8 @@ buildscript {
         // that default and is 16 KB page-size compatible. Prebuilt llama.rn
         // .so files are used; this NDK only builds the small JNI shims.
         ndkVersion = "28.2.13676358"
-        kotlinVersion = "2.2.0"
+        // LiteRT 2.4.1 publishes Kotlin metadata 2.4.0.
+        kotlinVersion = "2.4.0"
     }
     repositories {
         google()
@@ -17,7 +18,7 @@ buildscript {
     dependencies {
         classpath("com.android.tools.build:gradle")
         classpath("com.facebook.react:react-native-gradle-plugin")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0")
 
         // Add the Google Services plugin dependency
         // This is used exclusively for sending benchmarks (with user consent) to Hugging Face Spaces via Firebase.
