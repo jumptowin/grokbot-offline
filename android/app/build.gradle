@@ -98,8 +98,16 @@ android {
 
     packaging {
         jniLibs {
-            // sherpa-onnx and onnxruntime-react-native both ship this library.
-            pickFirsts += ["**/libonnxruntime.so"]
+            // Two copies of libonnxruntime.so used to collide:
+            // sherpa-onnx 2.0.3 needs OrtGetApiBase@VERS_1.28.2 and
+            // onnxruntime-react-native 1.24.3 needs @VERS_1.24.3.
+            // The AAR now ships sherpa's runtime as libonnxruntime-sherpa.so
+            // (SONAME retargeted) so each loader binds its own version.
+            // pickFirst still covers libc++_shared and any leftover duplicate.
+            pickFirsts += [
+                "lib/**/libonnxruntime.so",
+                "lib/**/libc++_shared.so",
+            ]
         }
     }
     defaultConfig {
