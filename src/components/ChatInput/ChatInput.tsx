@@ -52,6 +52,7 @@ import {
   VoiceRecordingBar,
   VoiceModeButton,
 } from '..';
+import {OrbeVoiceButton} from '../OrbeVoiceButton';
 
 export interface ChatInputTopLevelProps {
   /** Whether the AI is currently streaming tokens */
@@ -712,6 +713,12 @@ export const ChatInput = observer(
                   audio independently of text generation. Self-gates:
                   returns null when TTS is unavailable. */}
                 <VoiceChip />
+
+                {/* Orbe: offline voice conversation (Android STT + Piper). */}
+                <OrbeVoiceButton
+                  isStreaming={isStreaming}
+                  onSend={onSendPress}
+                />
 
                 {/* Voice input (ASR) mic. Self-gates: returns null when voice
                   input is unavailable. */}

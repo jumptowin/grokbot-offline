@@ -22,3 +22,26 @@ export const openPdf = (path: string): Promise<boolean> => {
   }
   return native.openPdf(path);
 };
+
+type OrbeVoiceNative = {
+  stop: () => Promise<boolean>;
+  startListening: (language: string) => Promise<string>;
+  stopListening: () => Promise<boolean>;
+};
+const voiceNative = NativeModules.OrbeExtras as OrbeVoiceNative | undefined;
+
+export const stopPiper = (): Promise<boolean> =>
+  voiceNative?.stop ? voiceNative.stop() : Promise.resolve(false);
+
+/** Android SpeechRecognizer with EXTRA_PREFER_OFFLINE. Resolves '' on silence. */
+export const listenOnce = (language = 'es-AR'): Promise<string> => {
+  if (!voiceNative?.startListening) {
+    return Promise.reject(new Error('El micrófono no está en este build'));
+  }
+  return voiceNative.startListening(language);
+};
+
+export const stopListening = (): Promise<boolean> =>
+  voiceNative?.stopListening
+    ? voiceNative.stopListening()
+    : Promise.resolve(false);

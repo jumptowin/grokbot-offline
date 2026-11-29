@@ -15,6 +15,11 @@ import com.k2fsa.sherpa.onnx.OfflineTtsPocketModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsZipVoiceModelConfig
+import android.content.Intent
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -30,7 +35,125 @@ class OrbeExtrasModule(
   private var tts: OfflineTts? = null
   private var player: MediaPlayer? = null
 
+  private var recognizer: SpeechRecognizer? = null
+  private var listenPromise: Promise? = null
+
   override fun getName(): String = NAME
+
+  /** Stops Piper playback. */
+  @ReactMethod
+  fun stop(promise: Promise) {
+    reactContext.runOnUiQueueThread {
+      try {
+        player?.let { if (it.isPlaying) it.stop(); it.release() }
+      } catch (_: Exception) {
+      }
+      player = null
+      promise.resolve(true)
+    }
+  }
+
+  /** Android SpeechRecognizer, preferring the on-device (offline) model. Resolves with the text. */
+  @ReactMethod
+  fun startListening(language: String, promise: Promise) {
+    reactContext.runOnUiQueueThread {
+      try {
+        if (!SpeechRecognizer.isRecognitionAvailable(reactContext)) {
+          promise.reject("stt", "El reconocimiento de voz no está disponible en este teléfono")
+          return@runOnUiQueueThread
+        }
+        finishListening(null)
+        listenPromise = promise
+        val rec = SpeechRecognizer.createSpeechRecognizer(reactContext)
+        recognizer = rec
+        rec.setRecognitionListener(object : RecognitionListener {
+          override fun onReadyForSpeech(params: Bundle?) {}
+          override fun onBeginningOfSpeech() {}
+          override fun onRmsChanged(rmsdB: Float) {}
+          override fun onBufferReceived(buffer: ByteArray?) {}
+          override fun onEndOfSpeech() {}
+          override fun onPartialResults(partialResults: Bundle?) {}
+          override fun onEvent(eventType: Int, params: Bundle?) {}
+          override fun onError(error: Int) {
+            val p = listenPromise
+            listenPromise = null
+            destroyRecognizer()
+            if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+              p?.resolve("")
+            } else {
+              p?.reject("stt", "Error de reconocimiento de voz ($error)")
+            }
+          }
+          override fun onResults(results: Bundle?) {
+            val text = results
+              ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+              ?.firstOrNull() ?: ""
+            finishListening(text)
+          }
+        })
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+          .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+          .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+          .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+          .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        rec.startListening(intent)
+      } catch (error: Exception) {
+        listenPromise = null
+        destroyRecognizer()
+        promise.reject("stt", error.message, error)
+      }
+    }
+  }
+
+  @ReactMethod
+  fun stopListening(promise: Promise) {
+    reactContext.runOnUiQueueThread {
+      finishListening("")
+      promise.resolve(true)
+    }
+  }
+
+  private fun finishListening(text: String?) {
+    val p = listenPromise
+    listenPromise = null
+    destroyRecognizer()
+    if (text != null) p?.resolve(text) else p?.resolve("")
+  }
+
+  private fun destroyRecognizer() {
+    try {
+      recognizer?.cancel()
+      recognizer?.destroy()
+    } catch (_: Exception) {
+    }
+    recognizer = null
+  }
+
+  /** espeak-ng needs a real directory; copy it out of the APK once. */
+  private fun espeakDir(): String {
+    val target = File(reactContext.filesDir, "piper/espeak-ng-data")
+    val marker = File(target, ".copied")
+    if (!marker.exists()) {
+      copyAssetDir("piper/espeak-ng-data", target)
+      marker.writeText("ok")
+    }
+    return target.absolutePath
+  }
+
+  private fun copyAssetDir(path: String, dest: File) {
+    val children = reactContext.assets.list(path) ?: emptyArray()
+    if (children.isEmpty()) {
+      dest.parentFile?.mkdirs()
+      reactContext.assets.open(path).use { input ->
+        dest.outputStream().use { input.copyTo(it) }
+      }
+      return
+    }
+    dest.mkdirs()
+    for (child in children) {
+      copyAssetDir("$path/$child", File(dest, child))
+    }
+  }
 
   @ReactMethod
   fun speak(text: String, speed: Double, promise: Promise) {
@@ -55,10 +178,13 @@ class OrbeExtrasModule(
             val media = MediaPlayer()
             player = media
             media.setDataSource(wav.absolutePath)
-            media.setOnCompletionListener { it.release() }
+            media.setOnCompletionListener {
+              it.release()
+              if (player === it) player = null
+              promise.resolve(audio.sampleRate)
+            }
             media.prepare()
             media.start()
-            promise.resolve(audio.sampleRate)
           } catch (error: Exception) {
             promise.reject("playback", error.message, error)
           }
@@ -92,7 +218,7 @@ class OrbeExtrasModule(
       "piper/es_MX-claude-high.onnx",
       "",
       "piper/tokens.txt",
-      "piper/espeak-ng-data",
+      espeakDir(),
       "",
       0.667f,
       0.8f,
