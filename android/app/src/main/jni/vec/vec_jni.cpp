@@ -1,9 +1,7 @@
 #include <jni.h>
-#include <sqlite3.h>
+#include "sqlite3.h"
 #include <string>
 
-#define SQLITE_CORE
-#define SQLITE_VEC_STATIC
 #include "sqlite-vec.h"
 
 static std::string fromJ(JNIEnv *env, jstring value) {

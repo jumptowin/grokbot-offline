@@ -34,7 +34,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME} ${log-lib})
 add_library(sqlitevec SHARED
         third_party/sqlite3.c
         third_party/sqlite-vec.c
-        vec_jni.cpp)
+        vec/vec_jni.cpp)
 target_include_directories(sqlitevec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
 target_compile_definitions(sqlitevec PRIVATE
         SQLITE_CORE
